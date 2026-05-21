@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="EZ Swap" />
+  <title>EZ Swap — by EOH LLC</title>
+  <link rel="manifest" href="manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface2: #1a1a1a;
+      --border: #2a2a2a;
+      --accent: #00ff88;
+      --accent2: #00ccff;
+      --text: #f0f0f0;
+      --muted: #666;
+      --danger: #ff4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 36px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      color: #000;
+    }
+
+    .logo-text {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span {
+      color: var(--accent);
+    }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* API Key section */
+    .api-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.6s ease 0.1s both;
+    }
+
+    .api-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .api-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .api-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .api-input:focus {
+      border-color: var(--accent);
+    }
+
+    .api-save {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    .api-save:hover { opacity: 0.85; }
+
+    .api-status {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      margin-top: 6px;
+      color: var(--muted);
+    }
+
+    .api-status.ok { color: var(--accent); }
+    .api-status.err { color: var(--danger); }
+
+    /* Upload zones */
+    .uploads {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.6s ease 0.2s both;
+    }
+
+    .upload-zone {
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 20px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      overflow: hidden;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-zone:hover, .upload-zone.drag {
+      border-color: var(--accent);
+      background: rgba(0,255,136,0.04);
+    }
+
+    .upload-zone.has-file {
+      border-color: var(--accent);
+      border-style: solid;
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 32px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .upload-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .upload-hint {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .upload-preview {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      border-radius: 14px;
+    }
+
+    .upload-preview-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-preview video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 14px;
+    }
+
+    .file-name {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      margin-top: 6px;
+      word-break: break-all;
+      padding: 0 4px;
+    }
+
+    /* Arrow */
+    .arrow-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.6s ease 0.3s both;
+    }
+
+    .arrow-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    .arrow-icon {
+      font-size: 20px;
+      color: var(--accent);
+    }
+
+    /* Swap button */
+    .swap-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #000;
+      border: none;
+      border-radius: var(--radius);
+      padding: 18px;
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: -0.3px;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-bottom: 20px;
+      animation: fadeUp 0.6s ease 0.4s both;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .swap-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .swap-btn:active { transform: translateY(0); }
+    .swap-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Progress */
+    .progress-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      display: none;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .progress-section.visible { display: block; }
+
+    .progress-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .progress-bar-bg {
+      background: var(--surface2);
+      border-radius: 8px;
+      height: 6px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+
+    .progress-log {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Result */
+    .result-section {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      display: none;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .result-section.visible { display: block; }
+
+    .result-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .result-video {
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      background: #000;
+    }
+
+    .download-btn {
+      width: 100%;
+      background: var(--surface2);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .download-btn:hover { background: rgba(0,255,136,0.1); }
+
+    /* Error */
+    .error-box {
+      background: rgba(255,68,68,0.1);
+      border: 1px solid var(--danger);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--danger);
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .error-box.visible { display: block; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      animation: fadeUp 0.6s ease 0.5s both;
+    }
+
+    footer span { color: var(--accent); }
+
+    /* Animations */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* Reset btn */
+    .reset-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 20px;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🔄</div>
+      <div class="logo-text">EZ <span>Swap</span></div>
+    </div>
+    <div class="badge">EOH LLC</div>
+  </header>
+
+  <!-- API Key -->
+  <div class="api-section">
+    <div class="api-label">🔑 Replicate API Key</div>
+    <div class="api-row">
+      <input type="password" class="api-input" id="apiKey" placeholder="r8_xxxxxxxxxxxxxxxxxxxx" />
+      <button class="api-save" onclick="saveKey()">Save</button>
+    </div>
+    <div class="api-status" id="apiStatus">Enter your Replicate API key to get started</div>
+  </div>
+
+  <!-- Uploads -->
+  <div class="uploads">
+
+    <!-- Face Photo -->
+    <div class="upload-zone" id="faceZone">
+      <input type="file" accept="image/*" id="faceInput" onchange="handleFace(this)" />
+      <span class="upload-icon">🤳</span>
+      <div class="upload-title">Face Photo</div>
+      <div class="upload-hint">JPG, PNG, WEBP</div>
+      <div class="file-name" id="faceName"></div>
+    </div>
+
+    <!-- Target Video -->
+    <div class="upload-zone" id="videoZone">
+      <input type="file" accept="video/*" id="videoInput" onchange="handleVideo(this)" />
+      <span class="upload-icon">🎬</span>
+      <div class="upload-title">Target Video</div>
+      <div class="upload-hint">MP4, MOV, AVI</div>
+      <div class="file-name" id="videoName"></div>
+    </div>
+
+  </div>
+
+  <!-- Arrow -->
+  <div class="arrow-row">
+    <div class="arrow-line"></div>
+    <div class="arrow-icon">⚡</div>
+    <div class="arrow-line"></div>
+  </div>
+
+  <!-- Swap Button -->
+  <button class="swap-btn" id="swapBtn" onclick="runSwap()" disabled>
+    🔄 SWAP FACE
+  </button>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Progress -->
+  <div class="progress-section" id="progressSection">
+    <div class="progress-label">
+      <span>Processing</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-log" id="progressLog">Uploading files to Replicate...</div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-section" id="resultSection">
+    <div class="result-label">✅ Swap Complete</div>
+    <video class="result-video" id="resultVideo" controls playsinline></video>
+    <a class="download-btn" id="downloadBtn" href="#" download="ez-swap-output.mp4">
+      ⬇️ Download Video
+    </a>
+  </div>
+
+  <button class="reset-btn" id="resetBtn" onclick="resetAll()" style="display:none">↩ Start Over</button>
+
+  <footer>
+    <span>EZ Swap</span> · EOH LLC · Powered by Replicate
+  </footer>
+
+</div>
+
+<script>
+  let faceFile = null;
+  let videoFile = null;
+  let apiKey = localStorage.getItem('replicate_key') || '';
+
+  // Init
+  if (apiKey) {
+    document.getElementById('apiKey').value = apiKey;
+    document.getElementById('apiStatus').textContent = '✓ API key loaded';
+    document.getElementById('apiStatus').className = 'api-status ok';
+  }
+
+  function saveKey() {
+    const val = document.getElementById('apiKey').value.trim();
+    if (!val.startsWith('r8_')) {
+      document.getElementById('apiStatus').textContent = '✗ Invalid key — must start with r8_';
+      document.getElementById('apiStatus').className = 'api-status err';
+      return;
+    }
+    apiKey = val;
+    localStorage.setItem('replicate_key', val);
+    document.getElementById('apiStatus').textContent = '✓ API key saved';
+    document.getElementById('apiStatus').className = 'api-status ok';
+    checkReady();
+  }
+
+  function handleFace(input) {
+    faceFile = input.files[0];
+    if (!faceFile) return;
+    document.getElementById('faceName').textContent = faceFile.name;
+    document.getElementById('faceZone').classList.add('has-file');
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('faceZone').style.backgroundImage = `url(${e.target.result})`;
+      document.getElementById('faceZone').style.backgroundSize = 'cover';
+      document.getElementById('faceZone').style.backgroundPosition = 'center';
+    };
+    reader.readAsDataURL(faceFile);
+    checkReady();
+  }
+
+  function handleVideo(input) {
+    videoFile = input.files[0];
+    if (!videoFile) return;
+    document.getElementById('videoName').textContent = videoFile.name;
+    document.getElementById('videoZone').classList.add('has-file');
+    checkReady();
+  }
+
+  function checkReady() {
+    const ready = faceFile && videoFile && apiKey;
+    document.getElementById('swapBtn').disabled = !ready;
+  }
+
+  function setProgress(pct, log) {
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressLog').textContent = log;
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorBox');
+    el.textContent = '⚠ ' + msg;
+    el.classList.add('visible');
+    document.getElementById('progressSection').classList.remove('visible');
+    document.getElementById('swapBtn').disabled = false;
+    document.getElementById('swapBtn').innerHTML = '🔄 SWAP FACE';
+    document.getElementById('resetBtn').style.display = 'block';
+  }
+
+  async function toBase64(file) {
+    return new Promise((res, rej) => {
+      const reader = new FileReader();
+      reader.onload = () => res(reader.result);
+      reader.onerror = rej;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadToReplicate(file, type) {
+    // Upload file to Replicate's file endpoint
+    const formData = new FormData();
+    formData.append('content', file);
+    const res = await fetch('https://api.replicate.com/v1/files', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${apiKey}` },
+      body: formData
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Upload failed');
+    }
+    const data = await res.json();
+    return data.urls.get;
+  }
+
+  async function runSwap() {
+    document.getElementById('errorBox').classList.remove('visible');
+    document.getElementById('resultSection').classList.remove('visible');
+    document.getElementById('progressSection').classList.add('visible');
+    document.getElementById('resetBtn').style.display = 'none';
+
+    const btn = document.getElementById('swapBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Processing...';
+
+    try {
+      setProgress(10, 'Uploading face photo...');
+      const faceUrl = await uploadToReplicate(faceFile, 'image');
+
+      setProgress(25, 'Uploading target video...');
+      const videoUrl = await uploadToReplicate(videoFile, 'video');
+
+      setProgress(40, 'Starting face swap model...');
+
+      // Create prediction using arabyai roop model
+      const predRes = await fetch('https://api.replicate.com/v1/predictions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          version: 'c9d3ed4f8b69d6e4c764e5921e8a38c32f1a0f3a0f3a0f3a0f3a0f3a0f3a0f3',
+          input: {
+            swap_image: faceUrl,
+            target_video: videoUrl
+          }
+        })
+      });
+
+      if (!predRes.ok) {
+        const err = await predRes.json();
+        throw new Error(err.detail || 'Failed to start prediction');
+      }
+
+      const prediction = await predRes.json();
+      const predId = prediction.id;
+
+      setProgress(50, 'AI is swapping faces frame by frame...');
+
+      // Poll for result
+      let attempts = 0;
+      const maxAttempts = 120; // 4 min max
+      while (attempts < maxAttempts) {
+        await new Promise(r => setTimeout(r, 2000));
+        attempts++;
+
+        const pollRes = await fetch(`https://api.replicate.com/v1/predictions/${predId}`, {
+          headers: { 'Authorization': `Bearer ${apiKey}` }
+        });
+        const pollData = await pollRes.json();
+
+        if (pollData.status === 'succeeded') {
+          const outputUrl = Array.isArray(pollData.output) ? pollData.output[0] : pollData.output;
+          setProgress(100, 'Done! Your video is ready.');
+          showResult(outputUrl);
+          return;
+        }
+
+        if (pollData.status === 'failed') {
+          throw new Error(pollData.error || 'Model failed to process video');
+        }
+
+        // Update progress
+        const pct = Math.min(50 + (attempts / maxAttempts) * 45, 95);
+        const logs = ['Processing frames...', 'Blending faces...', 'Rendering output...', 'Almost done...'];
+        setProgress(Math.round(pct), logs[Math.floor(attempts / 10) % logs.length]);
+      }
+
+      throw new Error('Timeout — video took too long. Try a shorter clip.');
+
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
+  function showResult(url) {
+    const section = document.getElementById('resultSection');
+    const video = document.getElementById('resultVideo');
+    const dlBtn = document.getElementById('downloadBtn');
+
+    video.src = url;
+    dlBtn.href = url;
+    section.classList.add('visible');
+    document.getElementById('progressSection').classList.remove('visible');
+
+    const btn = document.getElementById('swapBtn');
+    btn.disabled = false;
+    btn.innerHTML = '🔄 SWAP FACE';
+    document.getElementById('resetBtn').style.display = 'block';
+  }
+
+  function resetAll() {
+    faceFile = null;
+    videoFile = null;
+    document.getElementById('faceInput').value = '';
+    document.getElementById('videoInput').value = '';
+    document.getElementById('faceName').textContent = '';
+    document.getElementById('videoName').textContent = '';
+    document.getElementById('faceZone').classList.remove('has-file');
+    document.getElementById('faceZone').style.backgroundImage = '';
+    document.getElementById('videoZone').classList.remove('has-file');
+    document.getElementById('resultSection').classList.remove('visible');
+    document.getElementById('progressSection').classList.remove('visible');
+    document.getElementById('errorBox').classList.remove('visible');
+    document.getElementById('resetBtn').style.display = 'none';
+    document.getElementById('swapBtn').innerHTML = '🔄 SWAP FACE';
+    checkReady();
+  }
+</script>
+</body>
+</html>
